@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nuestro adviento</title>
+<style>
+  :root {
+    --noche: #14213d; --noche-2: #3a2250; --nieve: #fff8f2;
+    --oro: #f2c14e; --rojo: #c2364a; --verde: #2f6b4f;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--nieve);
+    background: linear-gradient(var(--noche), var(--noche-2)) fixed;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  #nieve { position: fixed; inset: 0; pointer-events: none; }
+  main { position: relative; max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { text-align: center; margin-bottom: 24px; }
+  h1 { margin: 0 0 8px; font-size: clamp(2rem, 6vw, 3.2rem); color: var(--oro); font-weight: normal; }
+  header p { margin: 4px 0; line-height: 1.5; }
+  progress { width: min(320px, 90%); height: 12px; accent-color: var(--rojo); }
+  .rejilla { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  @media (max-width: 640px) { .rejilla { grid-template-columns: repeat(4, 1fr); } }
+  .puerta {
+    position: relative; aspect-ratio: 3 / 4; padding: 0; cursor: pointer;
+    border: 0; border-radius: 40% 40% 8px 8px / 24% 24% 6px 6px;
+    background: #0c1428; perspective: 600px; font: inherit; color: var(--nieve);
+  }
+  .dentro, .hoja {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: inherit;
+  }
+  .dentro { font-size: clamp(1.6rem, 5vw, 2.6rem); background: radial-gradient(#ffe9a8, #c98a2b); }
+  .hoja {
+    background: var(--rojo); border: 3px solid var(--oro); font-size: clamp(1.4rem, 4vw, 2rem);
+    transform-origin: left center; transition: transform .7s ease;
+  }
+  .puerta:nth-child(3n) .hoja { background: var(--verde); }
+  .puerta:nth-child(3n+1) .hoja { background: #7c2942; }
+  .abierta .hoja { transform: rotateY(-108deg); }
+  .cerrada { cursor: not-allowed; }
+  .cerrada .hoja { filter: saturate(.35) brightness(.7); }
+  .hoy .hoja { box-shadow: 0 0 18px 4px var(--oro); }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+  .temblor { animation: temblor .35s; }
+  @keyframes temblor { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #aviso { min-height: 1.5em; text-align: center; margin: 16px 0; }
+
+  .boton {
+    font: inherit; padding: 10px 22px; border: 0; border-radius: 99px;
+    background: var(--verde); color: #fff; cursor: pointer;
+  }
+  .boton.rojo { background: var(--rojo); }
+  .boton:disabled { opacity: .5; cursor: default; }
+  .centro { display: block; margin: 0 auto; }
+
+  dialog {
+    width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-x: hidden;
+    padding: 22px 18px; text-align: center; border: 3px solid var(--oro); border-radius: 16px;
+    background: var(--nieve); color: var(--noche);
+  }
+  dialog::backdrop { background: rgb(5 10 25 / .8); }
+  dialog h2 { margin: 0 0 8px; color: var(--rojo); }
+  dialog p { line-height: 1.5; margin: 8px 0; }
+  #juego { margin: 14px 0; }
+  #premio { margin: 14px 0; padding: 14px; border: 2px dashed var(--rojo); border-radius: 12px; font-size: 1.1rem; }
+  #premio:empty { display: none; }
+
+  .fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0; }
+  .ficha {
+    font: inherit; font-size: 1.8rem; min-width: 58px; min-height: 58px; padding: 4px 8px; cursor: pointer;
+    border: 2px solid var(--oro); border-radius: 12px; background: var(--noche); color: #fff;
+  }
+  .ficha:disabled { cursor: default; }
+  .rejilla-juego { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 300px; margin: 12px auto; }
+  .opciones { display: grid; gap: 8px; }
+  .gigante { font-size: 4.5rem; line-height: 1.2; }
+  .lienzo-rasca { position: relative; width: 280px; height: 160px; margin: 0 auto; }
+  .lienzo-rasca div {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 12px; border-radius: 12px; background: #ffe9a8; font-size: 1.15rem;
+  }
+  .lienzo-rasca canvas { position: absolute; inset: 0; border-radius: 12px; touch-action: none; cursor: crosshair; }
+  .ruleta-caja { position: relative; width: 240px; margin: 0 auto 12px; }
+  .ruleta {
+    width: 240px; height: 240px; border-radius: 50%; border: 6px solid var(--oro); position: relative;
+    transition: transform 3s cubic-bezier(.15,.8,.2,1);
+  }
+  .ruleta span { position: absolute; inset: 0; text-align: center; padding-top: 18px; font-size: 1.8rem; }
+  .flecha { position: absolute; top: -12px; left: 0; right: 0; z-index: 1; color: var(--rojo); font-size: 1.6rem; }
+  .campo {
+    position: relative; height: 260px; overflow: hidden; border-radius: 12px;
+    background: var(--noche); touch-action: manipulation;
+  }
+  .cae { position: absolute; font-size: 2.2rem; background: none; border: 0; padding: 4px; cursor: pointer; }
+  .huida { position: relative; height: 220px; }
+  .huida button { position: absolute; transition: left .2s, top .2s, transform .2s; white-space: nowrap; }
+  input[type=text] {
+    font: inherit; font-size: 1.2rem; text-align: center; width: 220px; max-width: 100%; padding: 8px;
+    border: 2px solid var(--rojo); border-radius: 10px; background: #fff; color: var(--noche);
+  }
+  .confeti { position: fixed; top: -40px; font-size: 1.6rem; pointer-events: none; animation: cae 2.4s linear forwards; }
+  @keyframes cae { to { transform: translateY(110vh) rotate(420deg); } }
+  #vales li { display: flex; gap: 10px; align-items: center; text-align: left; margin: 10px 0; }
+  #vales ul { list-style: none; padding: 0; }
+  #vales li span { flex: 1; }
+  #vales li.usado span { text-decoration: line-through; opacity: .6; }
+  @media (prefers-reduced-motion: reduce) { .hoja, .ruleta { transition: none; } .temblor, .confeti { animation: none; } .confeti { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="nieve" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <h1>Para mi enamorada ❤️</h1>
+    <p id="cuenta"></p>
+    <p>Cada puerta esconde un juego. Gánalo y llévate tu premio.</p>
+    <p><progress id="progreso" max="24" value="0"></progress></p>
+    <p id="marcador"></p>
+    <button type="button" class="boton rojo" id="ver-vales">🎟️ Mis vales</button>
+  </header>
+  <p id="aviso" role="status"></p>
+  <div class="rejilla" id="rejilla"></div>
+</main>
+
+<dialog id="sorpresa">
+  <h2 id="s-titulo"></h2>
+  <p id="s-ayuda"></p>
+  <div id="juego"></div>
+  <p id="s-estado" role="status"></p>
+  <div id="premio" role="status"></div>
+  <form method="dialog"><button class="boton">Cerrar</button></form>
+</dialog>
+
+<dialog id="vales">
+  <h2>🎟️ Mis vales</h2>
+  <p>Enséñame este vale cuando quieras cobrarlo.</p>
+  <ul id="lista-vales"></ul>
+  <form method="dialog"><button class="boton">Cerrar</button></form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const azar = n => Math.floor(Math.random() * n);
+const barajar = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = azar(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const crear = (etiqueta, clase, texto) => {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined) e.textContent = texto;
+  if (etiqueta === "button") e.type = "button";
+  return e;
+};
+
+// Temporizadores de la puerta abierta: se cancelan al cerrarla
+let relojes = [];
+const luego = (fn, ms) => relojes.push(setTimeout(fn, ms));
+const cada = (fn, ms) => { const id = setInterval(fn, ms); relojes.push(id); return id; };
+const parar = () => { relojes.forEach(id => { clearTimeout(id); clearInterval(id); }); relojes = []; };
+const estado = t => $("s-estado").textContent = t;
+
+/* ---------- Juegos: cada uno pinta en "zona" y llama a ganar() ---------- */
+const JUEGOS = {
+  // Tocar muchas veces para llenar algo
+  llenar(zona, ganar, { emoji = "🤍", lleno = "❤️", meta = 20 }) {
+    const b = crear("button", "ficha gigante", emoji);
+    b.setAttribute("aria-label", "Tocar");
+    const barra = crear("progress"); barra.max = meta; barra.value = 0;
+    let n = 0;
+    b.onclick = () => {
+      if (n >= meta) return;
+      barra.value = ++n;
+      b.style.transform = `scale(${1 + (n % 2) * .12})`;
+      estado(`${n} de ${meta}`);
+      if (n === meta) { b.textContent = lleno; ganar(); }
+    };
+    zona.append(b, crear("p"), barra);
+  },
+
+  rasca(zona, ganar, { oculto }) {
+    const caja = crear("div", "lienzo-rasca"), c = crear("canvas");
+    c.width = 280; c.height = 160;
+    caja.append(crear("div", "", oculto), c);
+    const revelar = crear("button", "boton", "Revelar sin rascar");
+    zona.append(caja, crear("p"), revelar);
+    const x = c.getContext("2d");
+    x.fillStyle = "#9aa0ab"; x.fillRect(0, 0, 280, 160);
+    x.fillStyle = "#14213d"; x.font = "22px Georgia"; x.textAlign = "center"; x.fillText("✨ Rasca aquí ✨", 140, 86);
+    x.globalCompositeOperation = "destination-out";
+    const celdas = new Set();
+    let hecho = false, pulsando = false;
+    const fin = () => { if (hecho) return; hecho = true; c.remove(); revelar.remove(); ganar(); };
+    const rascar = e => {
+      if (!pulsando || hecho) return;
+      const r = c.getBoundingClientRect();
+      const px = (e.clientX - r.left) * 280 / r.width, py = (e.clientY - r.top) * 160 / r.height;
+      x.beginPath(); x.arc(px, py, 22, 0, 7); x.fill();
+      if (px >= 0 && px < 280 && py >= 0 && py < 160) celdas.add(Math.floor(px / 35) + "," + Math.floor(py / 32));
+      if (celdas.size >= 24) fin();
+    };
+    c.onpointerdown = e => { pulsando = true; c.setPointerCapture(e.pointerId); rascar(e); };
+    c.onpointermove = rascar;
+    c.onpointerup = () => pulsando = false;
+    revelar.onclick = fin;
+  },
+
+  // Explotar globos para descubrir una frase palabra a palabra
+  globos(zona, ganar, { frase }) {
+    const palabras = frase.split(" ");
+    const texto = crear("p", "", palabras.map(() => "___").join(" "));
+    const fila = crear("div", "fichas");
+    const vistas = palabras.map(() => "___");
+    let quedan = palabras.length;
+    barajar(palabras.map((_, i) => i)).forEach(i => {
+      const g = crear("button", "ficha", "🎈");
+      g.setAttribute("aria-label", "Explotar globo");
+      g.onclick = () => {
+        g.textContent = "💥"; g.disabled = true;
+        vistas[i] = palabras[i]; texto.textContent = vistas.join(" ");
+        if (--quedan === 0) ganar();
+      };
+      fila.append(g);
+    });
+    zona.append(fila, texto);
+  },
+
+  memoria(zona, ganar) {
+    const cartas = barajar(["❤️","❤️","🎄","🎄","🎁","🎁","⭐","⭐","🍫","🍫","💋","💋"]);
+    const tabla = crear("div", "rejilla-juego");
+    let primera = null, bloqueo = false, parejas = 0;
+    cartas.forEach(valor => {
+      const b = crear("button", "ficha", "❔");
+      b.setAttribute("aria-label", "Carta tapada");
+      b.onclick = () => {
+        if (bloqueo || b.textContent !== "❔") return;
+        b.textContent = valor; b.setAttribute("aria-label", valor);
+        if (!primera) { primera = b; return; }
+        if (primera.textContent === valor) {
+          primera = null;
+          if (++parejas === 6) ganar();
+        } else {
+          const otra = primera; primera = null; bloqueo = true;
+          luego(() => {
+            for (const c of [b, otra]) { c.textContent = "❔"; c.setAttribute("aria-label", "Carta tapada"); }
+            bloqueo = false;
+          }, 800);
+        }
+      };
+      tabla.append(b);
+    });
+    zona.append(tabla);
+  },
+
+  // El botón "No" se escapa
+  huye(zona, ganar, { pregunta, si = "¡Sí!", no = "No" }) {
+    const campo = crear("div", "huida");
+    const bSi = crear("button", "boton rojo", si), bNo = crear("button", "boton", no);
+    Object.assign(bSi.style, { left: "18%", top: "90px" });
+    Object.assign(bNo.style, { left: "62%", top: "90px" });
+    const excusas = ["¡Uy, casi!", "Ese botón está roto 😇", "Piénsalo mejor…", "No te va a dejar", "¿Segura? 🥺", "Mira qué grande es el Sí"];
+    let n = 0;
+    const escapar = e => {
+      e.preventDefault();
+      bNo.style.left = azar(70) + "%";
+      bNo.style.top = azar(170) + "px";
+      bSi.style.transform = `scale(${Math.min(1 + ++n * .12, 2)})`;
+      estado(excusas[(n - 1) % excusas.length]);
+    };
+    bNo.onpointerenter = e => { if (e.pointerType === "mouse") escapar(e); };
+    bNo.onpointerdown = escapar;
+    bNo.onclick = e => { if (e.detail === 0) escapar(e); }; // teclado
+    bSi.onclick = () => { bNo.remove(); bSi.disabled = true; estado("¡Lo sabía! 🥰"); ganar(); };
+    campo.append(bSi, bNo);
+    zona.append(crear("p", "", pregunta), campo);
+  },
+
+  ruleta(zona, ganar, { opciones }) {
+    const caja = crear("div", "ruleta-caja"), rueda = crear("div", "ruleta");
+    const n = opciones.length, paso = 360 / n;
+    const colores = ["#ffe9a8", "#f4a6b0", "#b9dcc6", "#c9bdf0"];
+    rueda.style.background = `conic-gradient(${opciones.map((_, i) => `${colores[i % 4]} ${i * paso}deg ${(i + 1) * paso}deg`).join(",")})`;
+    opciones.forEach(([emoji], i) => {
+      const s = crear("span", "", emoji);
+      s.style.transform = `rotate(${(i + .5) * paso}deg)`;
+      rueda.append(s);
+    });
+    caja.append(crear("div", "flecha", "▼"), rueda);
+    const b = crear("button", "boton rojo centro", "¡Girar!");
+    b.onclick = () => {
+      b.disabled = true;
+      const i = azar(n);
+      rueda.style.transform = `rotate(${360 * 5 - (i + .5) * paso}deg)`;
+      luego(() => ganar(`${opciones[i][0]} Vale por ${opciones[i][1]}.`), 3100);
+    };
+    zona.append(caja, b);
+  },
+
+  cazar(zona, ganar, { emoji = "💖", meta = 10 }) {
+    const campo = crear("div", "campo");
+    const empezar = crear("button", "boton rojo centro", "¡Empezar!");
+    let puntos = 0;
+    empezar.onclick = () => {
+      empezar.remove();
+      const reloj = cada(() => {
+        const mala = Math.random() < .2;
+        const c = crear("button", "cae", mala ? "🥦" : emoji);
+        c.setAttribute("aria-label", mala ? "Brócoli" : "Atrapar");
+        c.style.left = azar(82) + "%";
+        c.style.top = "-50px";
+        campo.append(c);
+        const caida = c.animate([{ transform: "translateY(0)" }, { transform: "translateY(320px)" }], 2600);
+        caida.onfinish = () => c.remove();
+        c.onpointerdown = c.onclick = () => {
+          if (!c.isConnected || puntos >= meta) return;
+          c.remove();
+          puntos = mala ? Math.max(0, puntos - 2) : puntos + 1;
+          estado(`${mala ? "¡Brócoli no! " : ""}${puntos} de ${meta}`);
+          if (puntos >= meta) { clearInterval(reloj); campo.replaceChildren(); ganar(); }
+        };
+      }, 500);
+      estado(`Atrapa ${meta}. ¡Cuidado con el brócoli!`);
+    };
+    zona.append(campo, crear("p"), empezar);
+  },
+
+  // Encontrar un corazón escondido con pistas
+  escondite(zona, ganar, { cosa = "❤️" }) {
+    const tabla = crear("div", "rejilla-juego");
+    const sitio = azar(16);
+    let intentos = 0, hecho = false;
+    for (let i = 0; i < 16; i++) {
+      const b = crear("button", "ficha", "🌲");
+      b.setAttribute("aria-label", `Árbol ${i + 1}`);
+      b.onclick = () => {
+        if (hecho) return;
+        intentos++;
+        if (i === sitio) { hecho = true; b.textContent = cosa; estado(`¡Encontrado en ${intentos}!`); return ganar(); }
+        const d = Math.abs(i % 4 - sitio % 4) + Math.abs(Math.floor(i / 4) - Math.floor(sitio / 4));
+        b.textContent = d === 1 ? "🔥" : d === 2 ? "😊" : "🥶";
+        b.disabled = true;
+        estado(d === 1 ? "¡Que te quemas!" : d === 2 ? "Templado…" : "Frío, frío");
+      };
+      tabla.append(b);
+    }
+    zona.append(tabla);
+  },
+
+  preguntas(zona, ganar, { lista }) {
+    let i = 0;
+    const pintar = () => {
+      const [pregunta, respuestas] = lista[i];
+      const opciones = crear("div", "opciones");
+      respuestas.forEach(([r, reaccion]) => {
+        const b = crear("button", "boton", r);
+        b.onclick = () => {
+          opciones.querySelectorAll("button").forEach(x => x.disabled = true);
+          estado(reaccion);
+          luego(() => {
+            if (++i < lista.length) { estado(""); pintar(); } else ganar();
+          }, 1700);
+        };
+        opciones.append(b);
+      });
+      zona.replaceChildren(crear("p", "", `${i + 1}/${lista.length}. ${pregunta}`), opciones);
+    };
+    pintar();
+  },
+
+  cajas(zona, ganar, { premios }) {
+    const fila = crear("div", "fichas");
+    const mezcla = barajar(premios);
+    mezcla.forEach((premio, i) => {
+      const b = crear("button", "ficha gigante", "🎁");
+      b.setAttribute("aria-label", `Caja ${i + 1}`);
+      b.onclick = () => {
+        fila.querySelectorAll("button").forEach(x => x.disabled = true);
+        b.textContent = premio[0];
+        ganar(`${premio[0]} Vale por ${premio[1]}.`);
+      };
+      fila.append(b);
+    });
+    zona.append(fila);
+  },
+
+  letras(zona, ganar, { palabra, pista }) {
+    let mezcla = palabra;
+    while (mezcla === palabra) mezcla = barajar(palabra).join("");
+    const campo = crear("input"); campo.type = "text"; campo.autocomplete = "off"; campo.id = "respuesta";
+    campo.setAttribute("aria-label", "Tu respuesta");
+    const b = crear("button", "boton rojo", "Comprobar"), ayuda = crear("button", "boton", "Pista");
+    let fallos = 0;
+    const normal = t => t.trim().toUpperCase().normalize("NFD").replace(/[\u0301]/g, "");
+    const comprobar = () => {
+      if (normal(campo.value) === palabra) { b.disabled = ayuda.disabled = campo.disabled = true; estado("¡Correcto!"); ganar(); }
+      else estado(++fallos > 2 ? `Empieza por «${palabra.slice(0, 3)}»` : "Casi… prueba otra vez");
+    };
+    b.onclick = comprobar;
+    campo.onkeydown = e => { if (e.key === "Enter" && !campo.disabled) { e.preventDefault(); comprobar(); } };
+    ayuda.onclick = () => estado(pista);
+    const fila = crear("div", "fichas"); fila.append(b, ayuda);
+    zona.append(crear("p", "gigante", mezcla.split("").join(" ")), campo, fila);
+    zona.firstChild.style.fontSize = "1.8rem";
+  },
+
+  dado(zona, ganar, { caras }) {
+    const d = crear("div", "gigante", "🎲");
+    const b = crear("button", "boton rojo", "Tirar el dado");
+    b.onclick = () => {
+      b.disabled = true;
+      let vueltas = 0;
+      const reloj = cada(() => {
+        const n = azar(6);
+        d.textContent = "⚀⚁⚂⚃⚄⚅"[n];
+        if (++vueltas > 14) { clearInterval(reloj); ganar(`Ha salido un ${n + 1}: ${caras[n]}.`); }
+      }, 90);
+    };
+    zona.append(d, b);
+  },
+
+  // Piedra, papel o tijera. Gana quien llegue a 2
+  duelo(zona, ganar) {
+    const manos = ["✊", "✋", "✌️"], nombres = ["Piedra", "Papel", "Tijera"];
+    const marcador = crear("p", "", "Tú 0 · Yo 0"), jugada = crear("div", "gigante", "🤜🤛");
+    const fila = crear("div", "fichas");
+    let tu = 0, yo = 0;
+    manos.forEach((mano, i) => {
+      const b = crear("button", "ficha", mano);
+      b.setAttribute("aria-label", nombres[i]);
+      b.onclick = () => {
+        if (tu === 2) return;
+        const m = azar(3), r = (i - m + 3) % 3;
+        jugada.textContent = `${mano} ${manos[m]}`;
+        if (r === 1) tu++; else if (r === 2) yo++;
+        estado(r === 0 ? "¡Empate! Se nota que pensamos igual" : r === 1 ? "Punto para ti" : "Punto para mí 😏");
+        if (yo === 2) { yo = 0; tu = 0; estado("He ganado… pero me dejo ganar. ¡Revancha!"); }
+        marcador.textContent = `Tú ${tu} · Yo ${yo}`;
+        if (tu === 2) ganar();
+      };
+      fila.append(b);
+    });
+    zona.append(marcador, jugada, fila);
+  },
+
+  // Mantener pulsado para escanear
+  escaner(zona, ganar) {
+    const b = crear("button", "ficha gigante", "👆");
+    b.setAttribute("aria-label", "Mantener pulsado");
+    b.style.touchAction = "none";
+    const barra = crear("progress"); barra.max = 100; barra.value = 0;
+    let reloj = null, v = 0;
+    const soltar = () => { clearInterval(reloj); reloj = null; if (v < 100) { v = barra.value = 0; estado("No sueltes el dedo 😉"); } };
+    const pulsar = () => {
+      if (reloj || v >= 100) return;
+      reloj = cada(() => {
+        barra.value = v += 4;
+        estado(`Midiendo cuánto te quiero… ${v * 10}%`);
+        if (v >= 100) { clearInterval(reloj); b.textContent = "💞"; estado("ERROR: la cantidad no cabe en el medidor"); ganar(); }
+      }, 120);
+    };
+    b.onpointerdown = e => { b.setPointerCapture(e.pointerId); pulsar(); };
+    b.onpointerup = b.onpointercancel = soltar;
+    b.onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pulsar(); } };
+    b.onkeyup = soltar;
+    b.oncontextmenu = e => e.preventDefault();
+    zona.append(b, crear("p"), barra);
+  },
+
+  tragaperras(zona, ganar) {
+    const simbolos = ["❤️", "🍀", "🎄", "⭐"];
+    const rodillos = crear("div", "gigante", "❔❔❔");
+    const b = crear("button", "boton rojo", "Tirar de la palanca");
+    let tiradas = 0;
+    b.onclick = () => {
+      b.disabled = true; tiradas++;
+      let vueltas = 0;
+      const reloj = cada(() => {
+        rodillos.textContent = [0, 1, 2].map(() => simbolos[azar(4)]).join("");
+        if (++vueltas < 14) return;
+        clearInterval(reloj);
+        if (tiradas < 3) {
+          rodillos.textContent = tiradas === 1 ? "❤️❤️🥦" : "🍀🎄🍀";
+          estado(tiradas === 1 ? "¡Por poquito!" : "La tercera es la buena…");
+          b.disabled = false;
+        } else { rodillos.textContent = "❤️❤️❤️"; estado("¡PREMIO GORDO!"); ganar(); }
+      }, 90);
+    };
+    zona.append(rodillos, b);
+  }
+};
+
+/* ---------- Las 24 puertas ---------- */
+// vale: true hace que el premio se guarde en "Mis vales"
+const DIAS = [
+  { icono: "🕯️", titulo: "Enciende mi corazón", juego: "llenar", ayuda: "Toca el corazón hasta llenarlo.", premio: "Hoy empiezan 24 días pensados para ti. El mejor regalo de este año ya lo tengo: tú." },
+  { icono: "😊", titulo: "Rasca y gana", juego: "rasca", ayuda: "Rasca con el dedo o con el ratón.", oculto: "Tu sonrisa me arregla cualquier día 😊", premio: "Premio extra: ahora mismo me debes una sonrisa." },
+  { icono: "✉️", titulo: "Globos con mensaje", juego: "globos", ayuda: "Explota todos los globos.", frase: "Vale por una carta escrita a mano, solo para ti.", premio: "✉️ Vale por una carta escrita a mano.", vale: true },
+  { icono: "❄️", titulo: "Parejas", juego: "memoria", ayuda: "Encuentra las seis parejas.", premio: "❤️ Tú y yo: la mejor pareja de todas. Vale por un beso de campeona.", vale: true },
+  { icono: "🥰", titulo: "Pregunta importantísima", juego: "huye", ayuda: "Responde con sinceridad.", pregunta: "¿Me quieres?", premio: "Yo más. Y no admito discusión." },
+  { icono: "🎡", titulo: "La ruleta del amor", juego: "ruleta", ayuda: "Gira y a ver qué te toca.", opciones: [["💃","un baile lento en la cocina"],["🤗","un abrazo de cinco minutos"],["🍫","un chocolate caliente con manta"],["💆","un masaje en los pies"],["🍨","un helado, aunque haga frío"],["💋","diez besos seguidos"]], vale: true },
+  { icono: "💖", titulo: "Lluvia de amor", juego: "cazar", ayuda: "Atrapa los corazones que caen.", premio: "Vale por un abrazo largo, de los que no tienen prisa.", vale: true },
+  { icono: "🌲", titulo: "Frío, frío… caliente", juego: "escondite", ayuda: "He escondido mi corazón en un árbol. Búscalo.", premio: "Lo encontraste. Ahora es tuyo, sin devoluciones." },
+  { icono: "🤔", titulo: "Test de pareja", juego: "preguntas", ayuda: "No hay respuestas malas (bueno, casi).", lista: [
+    ["¿Quién quiere más a quién?", [["Yo a ti", "Error amable: es empate técnico 😌"], ["Tú a mí", "Correcto. Siguiente."]]],
+    ["¿Quién roba más la manta?", [["Yo, lo confieso", "Qué honestidad. Te perdono."], ["Tú, claramente", "Se abrirá una investigación 🕵️"]]],
+    ["¿Plan ideal?", [["Sofá y peli", "Apuntado. Llevo palomitas."], ["Salir a pasear", "Apuntado. Llevo tu bufanda."], ["Lo que sea contigo", "Respuesta ganadora 🏆"]]]
+  ], premio: "Has sacado un 10. Vale por una noche de peli y la peli la eliges tú.", vale: true },
+  { icono: "🎁", titulo: "Elige una caja", juego: "cajas", ayuda: "Solo puedes abrir una. Piénsalo bien.", premios: [["🥞","un desayuno en la cama"],["🍕","una noche de pizza"],["🛁","una tarde de mimos sin móviles"]], vale: true },
+  { icono: "🔤", titulo: "Palabra secreta", juego: "letras", ayuda: "Ordena las letras.", palabra: "GALLETAS", pista: "Se hornean, y la harina acaba en la nariz.", premio: "Vale por una tarde haciendo galletas juntos.", vale: true },
+  { icono: "🎲", titulo: "El dado juguetón", juego: "dado", ayuda: "Tira y cobra.", caras: ["un beso en la frente","dos abrazos","tres piropos ahora mismo","cuatro besos","cinco minutos de cosquillas (o de tregua)","seis besos y un abrazo"], vale: true },
+  { icono: "✊", titulo: "Duelo a muerte (de amor)", juego: "duelo", ayuda: "Piedra, papel o tijera. Gana quien llegue a 2.", premio: "Has ganado el derecho a mandar durante una tarde entera.", vale: true },
+  { icono: "💞", titulo: "Medidor de amor", juego: "escaner", ayuda: "Mantén el dedo en el botón sin soltar.", premio: "Te quiero más de lo que cualquier aparato puede medir." },
+  { icono: "🎰", titulo: "Máquina de premios", juego: "tragaperras", ayuda: "Consigue tres corazones.", premio: "Vale por un desayuno especial hecho por mí.", vale: true },
+  { icono: "🤫", titulo: "Confesión escondida", juego: "rasca", ayuda: "Rasca para leer mi secreto.", oculto: "Muchas veces sonrío solo por pensar en ti 💭", premio: "Ahora te toca a ti: cuéntame un secreto." },
+  { icono: "🗺️", titulo: "¿A dónde vamos?", juego: "ruleta", ayuda: "La ruleta decide nuestra próxima salida.", opciones: [["🏔️","una escapada a la montaña"],["🏖️","un día de playa"],["🏙️","una tarde de turistas en una ciudad"],["🌳","un picnic en el parque"]], vale: true },
+  { icono: "⭐", titulo: "Caza de estrellas", juego: "cazar", emoji: "⭐", meta: 12, ayuda: "Atrapa 12 estrellas para pedir un deseo.", premio: "Pide un deseo. El mío es seguir cumpliendo diciembres contigo." },
+  { icono: "💍", titulo: "¿Dónde está el regalo?", juego: "escondite", cosa: "🎁", ayuda: "Sigue las pistas de frío y caliente.", premio: "Vale por un paseo cogidos de la mano viendo las luces.", vale: true },
+  { icono: "🎈", titulo: "Más globos", juego: "globos", ayuda: "Explótalos y descubre la frase.", frase: "Mi lugar favorito es cualquiera en el que estés tú.", premio: "Vale por una foto juntos poniendo caras raras.", vale: true },
+  { icono: "🍝", titulo: "Menú misterioso", juego: "letras", ayuda: "Adivina qué hay en el plan.", palabra: "VELAS", pista: "Dan luz y hacen cualquier cena romántica.", premio: "Vale por una cena con velas. Si sale mal, pedimos pizza.", vale: true },
+  { icono: "🍀", titulo: "Lotería de Navidad", juego: "tragaperras", ayuda: "Hoy toca probar suerte.", premio: "A mí el premio gordo ya me tocó contigo. Vale por un capricho sorpresa.", vale: true },
+  { icono: "💋", titulo: "Recuento de besos", juego: "llenar", emoji: "😗", lleno: "😘", meta: 23, ayuda: "Un toque por cada puerta anterior.", premio: "Vale por 23 besos, cobrables hoy mismo.", vale: true },
+  { icono: "❤️", titulo: "La última puerta", juego: "llenar", meta: 30, ayuda: "Llena mi corazón una última vez.", premio: "Feliz Nochebuena, mi amor. De todo lo bonito de estas fiestas, lo que más me gusta es compartirlas contigo. Te quiero." }
+];
+
+/* ---------- Calendario ---------- */
+const ORDEN = [7,19,2,14,23,10, 16,4,21,8,12,1, 11,24,5,18,3,15, 22,9,17,6,20,13];
+
+// Para probar otra fecha: index.html?fecha=2026-12-24
+const forzada = new URLSearchParams(location.search).get("fecha");
+let hoy = forzada ? new Date(forzada + "T12:00:00") : new Date();
+if (isNaN(hoy)) hoy = new Date();
+const limite = hoy.getMonth() === 11 ? Math.min(hoy.getDate(), 24) : hoy.getMonth() === 0 ? 24 : 0;
+const temporada = hoy.getMonth() === 0 ? hoy.getFullYear() - 1 : hoy.getFullYear();
+const CLAVE = "adviento-juegos-" + temporada;
+
+// Progreso: { dia: { texto, vale, usado } }
+let hechas = {};
+try { hechas = JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch {}
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(hechas)); } catch {} };
+
+const faltan = 24 - hoy.getDate();
+$("cuenta").textContent =
+  hoy.getMonth() !== 11 ? (limite ? "La Navidad ya pasó. Todas las puertas están abiertas." : "El calendario empieza el 1 de diciembre.")
+  : faltan > 1 ? `Faltan ${faltan} días para Nochebuena.`
+  : faltan === 1 ? "¡Mañana es Nochebuena!"
+  : faltan === 0 ? "¡Hoy es Nochebuena!"
+  : "¡Feliz Navidad!";
+
+function marcador() {
+  const n = Object.keys(hechas).length;
+  $("progreso").value = n;
+  $("marcador").textContent = `${n} de 24 juegos superados`;
+}
+
+function confeti() {
+  for (let i = 0; i < 24; i++) {
+    const c = crear("span", "confeti", ["❤️", "✨", "🎉", "💖"][i % 4]);
+    c.style.left = azar(100) + "vw";
+    c.style.animationDelay = Math.random() + "s";
+    c.onanimationend = () => c.remove();
+    $("sorpresa").append(c);
+  }
+}
+
+function jugar(dia, puerta) {
+  const d = DIAS[dia - 1];
+  parar();
+  document.querySelectorAll(".confeti").forEach(c => c.remove());
+  $("s-titulo").textContent = `${dia}. ${d.titulo}`;
+  $("s-ayuda").textContent = d.ayuda;
+  $("premio").textContent = hechas[dia] ? `Tu premio: ${hechas[dia].texto}` : "";
+  estado("");
+  const zona = $("juego");
+  zona.replaceChildren();
+  let ganado = false;
+  JUEGOS[d.juego](zona, sorteado => {
+    if (ganado) return;
+    ganado = true;
+    // El primer premio es el que cuenta; repetir es solo por diversión
+    if (!hechas[dia]) hechas[dia] = { texto: sorteado || d.premio, vale: !!d.vale, usado: false };
+    guardar(); marcador(); confeti();
+    $("premio").textContent = `🏆 ${hechas[dia].texto}`;
+    $("premio").scrollIntoView({ block: "nearest" });
+  }, d);
+  if (!$("sorpresa").open) $("sorpresa").showModal();
+}
+
+$("sorpresa").addEventListener("close", parar);
+
+$("ver-vales").onclick = () => {
+  const lista = $("lista-vales");
+  lista.replaceChildren();
+  Object.entries(hechas).filter(([, h]) => h.vale).forEach(([dia, h]) => {
+    const li = crear("li", h.usado ? "usado" : "");
+    const b = crear("button", "boton", h.usado ? "Canjeado" : "Canjear");
+    b.onclick = () => {
+      h.usado = !h.usado; guardar();
+      li.className = h.usado ? "usado" : "";
+      b.textContent = h.usado ? "Canjeado" : "Canjear";
+    };
+    li.append(crear("span", "", `Día ${dia}: ${h.texto}`), b);
+    lista.append(li);
+  });
+  if (!lista.children.length) lista.append(crear("li", "", "Todavía no tienes vales. ¡A jugar!"));
+  $("vales").showModal();
+};
+
+for (const dia of ORDEN) {
+  const puerta = crear("button", "puerta");
+  puerta.innerHTML = `<span class="dentro" aria-hidden="true">${DIAS[dia - 1].icono}</span><span class="hoja">${dia}</span>`;
+  const bloqueada = dia > limite;
+  puerta.classList.toggle("cerrada", bloqueada);
+  puerta.classList.toggle("abierta", !bloqueada && !!hechas[dia]);
+  puerta.classList.toggle("hoy", hoy.getMonth() === 11 && dia === hoy.getDate());
+  puerta.setAttribute("aria-label", `Día ${dia}${bloqueada ? ", todavía cerrado" : ""}`);
+  puerta.onclick = () => {
+    if (bloqueada) {
+      $("aviso").textContent = `Paciencia 😘 La puerta ${dia} se abre el ${dia} de diciembre.`;
+      puerta.classList.remove("temblor");
+      void puerta.offsetWidth;
+      puerta.classList.add("temblor");
+      return;
+    }
+    $("aviso").textContent = "";
+    puerta.classList.add("abierta");
+    jugar(dia, puerta);
+  };
+  $("rejilla").append(puerta);
+}
+marcador();
+
+// Nieve
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const lienzo = $("nieve"), ctx = lienzo.getContext("2d");
+  const ajustar = () => { lienzo.width = innerWidth; lienzo.height = innerHeight; };
+  addEventListener("resize", ajustar);
+  ajustar();
+  const copos = Array.from({ length: 70 }, () => ({
+    x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, v: .0004 + Math.random() * .0008
+  }));
+  (function dibujar(t = 0) {
+    ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+    ctx.fillStyle = "rgba(255,255,255,.7)";
+    for (const c of copos) {
+      c.y = (c.y + c.v) % 1;
+      ctx.beginPath();
+      ctx.arc(c.x * lienzo.width + Math.sin(t / 1500 + c.r * 9) * 12, c.y * lienzo.height, c.r, 0, 7);
+      ctx.fill();
+    }
+    requestAnimationFrame(dibujar);
+  })();
+}
+</script>
+</body>
+</html>
